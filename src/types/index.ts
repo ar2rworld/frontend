@@ -12,6 +12,7 @@ export interface Task {
   startDate: string;
   deadline: string;
   completionPercentage: number;
+  difficulty?: number;
   employee?: Employee;
   comments?: Comment[];
   files?: TaskFile[];
