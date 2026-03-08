@@ -11,8 +11,8 @@ export const employeeService = {
     return await api.get<Employee>(`/employees/${id}`);
   },
 
-  async create(fullName: string, position: string): Promise<Employee | null> {
-    return await api.post<Employee>('/employees', { fullName, position });
+  async create(fullName: string, position: string, password: string): Promise<Employee | null> {
+    return await api.post<Employee>('/employees', { fullName, position, password });
   },
 
   async update(id: number, fullName: string, position: string): Promise<Employee | null> {

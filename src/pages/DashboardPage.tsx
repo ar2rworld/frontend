@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { employeeService } from '../services/EmployeeService';
 import { taskService } from '../services/TaskService';
 import { Employee } from '../types';
+import AddEmployeeModal from '../components/AddEmployeeModal';
 
 interface EmployeeWithStats extends Employee {
   taskCount: number;
@@ -18,6 +19,7 @@ const DashboardPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedEmployee, setSelectedEmployee] = useState<number | null>(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     loadEmployees();
@@ -69,7 +71,12 @@ const DashboardPage: React.FC = () => {
   };
 
   const handleAdd = () => {
-    console.log('Add employee');
+    setIsAddModalOpen(true);
+  };
+
+  const handleAddEmployee = async (fullName: string, position: string, password: string) => {
+    await employeeService.create(fullName, position, password);
+    await loadEmployees();
   };
 
   const handleEdit = () => {
@@ -334,6 +341,12 @@ const DashboardPage: React.FC = () => {
           Selected Employee ID: {selectedEmployee}
         </div>
       )}
+
+      <AddEmployeeModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onSubmit={handleAddEmployee}
+      />
     </div>
   );
 };
