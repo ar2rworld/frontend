@@ -41,7 +41,7 @@ const TasksPage: React.FC = () => {
     setIsAddModalOpen(true);
   };
 
-  const handleAddTask = async (title: string, description: string, startDate: string, deadline: string) => {
+  const handleAddTask = async (title: string, description: string, startDate: string, deadline: string, difficulty: number) => {
     if (!employeeId) return;
 
     await taskService.create({
@@ -50,6 +50,7 @@ const TasksPage: React.FC = () => {
       description,
       startDate,
       deadline,
+      difficulty,
       completionPercentage: 0,
     });
     await loadTasks();

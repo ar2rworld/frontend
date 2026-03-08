@@ -4,7 +4,7 @@ interface AddTaskModalProps {
   isOpen: boolean;
   employeeId: number;
   onClose: () => void;
-  onSubmit: (title: string, description: string, startDate: string, deadline: string) => Promise<void>;
+  onSubmit: (title: string, description: string, startDate: string, deadline: string, difficulty: number) => Promise<void>;
 }
 
 const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, employeeId, onClose, onSubmit }) => {
@@ -13,10 +13,11 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, employeeId, onClose
   var month = ("0" + (now.getMonth() + 1)).slice(-2);
   var today = now.getFullYear()+"-"+(month)+"-"+(day);
 
-  const [title, setTitle] = useState<string>('');
-  const [description, setDescription] = useState<string>('');
+  const [title, setTitle] = useState<string>('task title');
+  const [description, setDescription] = useState<string>('task description');
   const [startDate, setStartDate] = useState<string>(today);
-  const [deadline, setDeadline] = useState<string>('');
+  const [deadline, setDeadline] = useState<string>(today);
+  const [difficulty, setDifficulty] = useState<number>(5);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
 
@@ -29,10 +30,11 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, employeeId, onClose
     const deadlineISO = new Date(deadline).toISOString();
 
     try {
-      await onSubmit(title, description, startDateISO, deadlineISO);
+      await onSubmit(title, description, startDateISO, deadlineISO, difficulty);
       setTitle('');
       setDescription('');
       setStartDate('');
+      setDifficulty(5);
       setDeadline('')
       onClose();
     } catch (err) {
@@ -47,6 +49,7 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, employeeId, onClose
     setDescription('');
     setStartDate('');
     setDeadline('');
+    setDifficulty(5);
     setError('');
     onClose();
   };
@@ -202,7 +205,47 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({ isOpen, employeeId, onClose
                 borderRadius: '4px',
               }}
             />
-          </div>          
+          </div>
+          <div style={{ marginBottom: '20px' }}>
+            <label
+              style={{
+                display: 'block',
+                marginBottom: '8px',
+                fontWeight: 'bold',
+                fontSize: '14px',
+              }}
+            >
+              Difficulty (1-10):
+            </label>
+            <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+              <input
+                type="range"
+                min="1"
+                max="10"
+                value={difficulty}
+                onChange={(e) => setDifficulty(parseInt(e.target.value))}
+                style={{
+                  flex: 1,
+                }}
+              />
+              <input
+                type="number"
+                min="1"
+                max="10"
+                value={difficulty}
+                onChange={(e) => setDifficulty(parseInt(e.target.value) || 1)}
+                required
+                style={{
+                  width: '60px',
+                  padding: '8px',
+                  fontSize: '14px',
+                  border: '1px solid #ccc',
+                  borderRadius: '4px',
+                  textAlign: 'center',
+                }}
+              />
+            </div>
+          </div>     
 
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
             <button
