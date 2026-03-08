@@ -3,8 +3,9 @@ import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { employeeService } from '../services/EmployeeService';
 import { taskService } from '../services/TaskService';
-import { Employee } from '../types';
+import { Employee, Task } from '../types';
 import AddEmployeeModal from '../components/AddEmployeeModal';
+import EditEmployeeModal from '../components/EditEmployeeModal';
 
 interface EmployeeWithStats extends Employee {
   taskCount: number;
@@ -20,6 +21,7 @@ const DashboardPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedEmployee, setSelectedEmployee] = useState<number | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     loadEmployees();
@@ -84,7 +86,12 @@ const DashboardPage: React.FC = () => {
       alert('Please select an employee to edit');
       return;
     }
-    console.log('Edit employee:', selectedEmployee);
+    setIsEditModalOpen(true);
+  };
+
+  const handleEditEmployee = async (id: number, fullName: string, position: string) => {
+    await employeeService.update(id, fullName, position);
+    await loadEmployees();
   };
 
   const handleDelete = async () => {
@@ -106,11 +113,28 @@ const DashboardPage: React.FC = () => {
   };
 
   const handleTasks = () => {
-    console.log('View tasks');
+    if (selectedEmployee === null) {
+      alert('Please select an employee to view tasks');
+      return;
+    }
+    
+    const employee = employees.find(emp => emp.id === selectedEmployee);
+    if (employee) {
+      navigate('/tasks', { 
+        state: { 
+          employeeId: employee.id, 
+          employeeName: employee.fullName 
+        } 
+      });
+    }
   };
 
   const handleReport = () => {
-    console.log('Generate report');
+    if (selectedEmployee === null) {
+      alert('Please select an employee to generate report');
+      return;
+    }
+    console.log('Generate report for employee:', selectedEmployee);
   };
 
   return (
@@ -166,13 +190,14 @@ const DashboardPage: React.FC = () => {
           </button>
           <button
             onClick={handleEdit}
+            disabled={selectedEmployee === null}
             style={{
               padding: '10px 20px',
-              backgroundColor: '#2196f3',
+              backgroundColor: selectedEmployee === null ? '#ccc' : '#2196f3',
               color: 'white',
               border: 'none',
               borderRadius: '4px',
-              cursor: 'pointer',
+              cursor: selectedEmployee === null ? 'not-allowed' : 'pointer',
               fontWeight: 'bold',
             }}
           >
@@ -180,13 +205,14 @@ const DashboardPage: React.FC = () => {
           </button>
           <button
             onClick={handleDelete}
+            disabled={selectedEmployee === null}
             style={{
               padding: '10px 20px',
-              backgroundColor: '#f44336',
+              backgroundColor: selectedEmployee === null ? '#ccc' : '#f44336',
               color: 'white',
               border: 'none',
               borderRadius: '4px',
-              cursor: 'pointer',
+              cursor: selectedEmployee === null ? 'not-allowed' : 'pointer',
               fontWeight: 'bold',
             }}
           >
@@ -203,13 +229,14 @@ const DashboardPage: React.FC = () => {
         <div style={{ display: 'flex', gap: '10px' }}>
           <button
             onClick={handleTasks}
+            disabled={selectedEmployee === null}
             style={{
               padding: '10px 20px',
-              backgroundColor: '#ff9800',
+              backgroundColor: selectedEmployee === null ? '#ccc' : '#ff9800',
               color: 'white',
               border: 'none',
               borderRadius: '4px',
-              cursor: 'pointer',
+              cursor: selectedEmployee === null ? 'not-allowed' : 'pointer',
               fontWeight: 'bold',
             }}
           >
@@ -217,13 +244,14 @@ const DashboardPage: React.FC = () => {
           </button>
           <button
             onClick={handleReport}
+            disabled={selectedEmployee === null}
             style={{
               padding: '10px 20px',
-              backgroundColor: '#9c27b0',
+              backgroundColor: selectedEmployee === null ? '#ccc' : '#9c27b0',
               color: 'white',
               border: 'none',
               borderRadius: '4px',
-              cursor: 'pointer',
+              cursor: selectedEmployee === null ? 'not-allowed' : 'pointer',
               fontWeight: 'bold',
             }}
           >
@@ -346,6 +374,13 @@ const DashboardPage: React.FC = () => {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onSubmit={handleAddEmployee}
+      />
+
+      <EditEmployeeModal
+        isOpen={isEditModalOpen}
+        employee={employees.find(emp => emp.id === selectedEmployee) || null}
+        onClose={() => setIsEditModalOpen(false)}
+        onSubmit={handleEditEmployee}
       />
     </div>
   );
