@@ -1,18 +1,113 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { employeeService } from '../services/EmployeeService';
+import { taskService } from '../services/TaskService';
+import { Employee } from '../types';
+
+interface EmployeeWithStats extends Employee {
+  taskCount: number;
+  completedPercentage: number;
+}
 
 const DashboardPage: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [employees, setEmployees] = useState<EmployeeWithStats[]>([]);
+  const [filteredEmployees, setFilteredEmployees] = useState<EmployeeWithStats[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(true);
+  const [selectedEmployee, setSelectedEmployee] = useState<number | null>(null);
+
+  useEffect(() => {
+    loadEmployees();
+  }, []);
+
+  useEffect(() => {
+    if (searchQuery.trim() === '') {
+      setFilteredEmployees(employees);
+    } else {
+      const filtered = employees.filter(emp =>
+        emp.fullName.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+      setFilteredEmployees(filtered);
+    }
+  }, [searchQuery, employees]);
+
+  const loadEmployees = async () => {
+    try {
+      setLoading(true);
+      const employeeList = await employeeService.getAll();
+      const allTasks = await taskService.getAll();
+      
+      const employeesWithStats: EmployeeWithStats[] = employeeList.map(emp => {
+        const empTasks = allTasks.filter(task => task.employeeId === emp.id);
+        const taskCount = empTasks.length;
+        const completedPercentage = taskCount > 0
+          ? Math.round(empTasks.reduce((sum, task) => sum + task.completionPercentage, 0) / taskCount)
+          : 0;
+
+        return {
+          ...emp,
+          taskCount,
+          completedPercentage,
+        };
+      });
+
+      setEmployees(employeesWithStats);
+      setFilteredEmployees(employeesWithStats);
+    } catch (error) {
+      console.error('Failed to load employees:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
+  const handleAdd = () => {
+    console.log('Add employee');
+  };
+
+  const handleEdit = () => {
+    if (selectedEmployee === null) {
+      alert('Please select an employee to edit');
+      return;
+    }
+    console.log('Edit employee:', selectedEmployee);
+  };
+
+  const handleDelete = async () => {
+    if (selectedEmployee === null) {
+      alert('Please select an employee to delete');
+      return;
+    }
+    
+    if (window.confirm('Are you sure you want to delete this employee?')) {
+      try {
+        await employeeService.delete(selectedEmployee);
+        setSelectedEmployee(null);
+        await loadEmployees();
+      } catch (error) {
+        console.error('Failed to delete employee:', error);
+        alert('Failed to delete employee');
+      }
+    }
+  };
+
+  const handleTasks = () => {
+    console.log('View tasks');
+  };
+
+  const handleReport = () => {
+    console.log('Generate report');
+  };
+
   return (
-    <div style={{ padding: '20px' }}>
+    <div style={{ padding: '20px', maxWidth: '1400px', margin: '0 auto' }}>
       <div style={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
@@ -21,42 +116,224 @@ const DashboardPage: React.FC = () => {
         borderBottom: '2px solid #eee',
         paddingBottom: '10px'
       }}>
-        <h1>Dashboard</h1>
-        <button
-          onClick={handleLogout}
-          style={{
-            padding: '8px 16px',
-            backgroundColor: '#d32f2f',
-            color: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: 'pointer',
-          }}
-        >
-          Logout
-        </button>
+        <h1>Employee Dashboard</h1>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <span style={{ color: '#666' }}>Welcome, {user?.fullName}</span>
+          <button
+            onClick={handleLogout}
+            style={{
+              padding: '8px 16px',
+              backgroundColor: '#d32f2f',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+            }}
+          >
+            Logout
+          </button>
+        </div>
       </div>
 
       <div style={{ 
-        backgroundColor: '#f5f5f5', 
-        padding: '20px', 
+        display: 'flex', 
+        gap: '20px', 
+        marginBottom: '20px',
+        flexWrap: 'wrap',
+        alignItems: 'center'
+      }}>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button
+            onClick={handleAdd}
+            style={{
+              padding: '10px 20px',
+              backgroundColor: '#4caf50',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+            }}
+          >
+            Add
+          </button>
+          <button
+            onClick={handleEdit}
+            style={{
+              padding: '10px 20px',
+              backgroundColor: '#2196f3',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+            }}
+          >
+            Edit
+          </button>
+          <button
+            onClick={handleDelete}
+            style={{
+              padding: '10px 20px',
+              backgroundColor: '#f44336',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+            }}
+          >
+            Delete
+          </button>
+        </div>
+
+        <div style={{ 
+          width: '2px', 
+          height: '40px', 
+          backgroundColor: '#ddd' 
+        }}></div>
+
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button
+            onClick={handleTasks}
+            style={{
+              padding: '10px 20px',
+              backgroundColor: '#ff9800',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+            }}
+          >
+            Tasks
+          </button>
+          <button
+            onClick={handleReport}
+            style={{
+              padding: '10px 20px',
+              backgroundColor: '#9c27b0',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+            }}
+          >
+            Report
+          </button>
+        </div>
+
+        <div style={{ 
+          width: '2px', 
+          height: '40px', 
+          backgroundColor: '#ddd' 
+        }}></div>
+
+        <div style={{ flex: 1, minWidth: '250px' }}>
+          <input
+            type="text"
+            placeholder="Search by name..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px',
+              fontSize: '14px',
+              border: '1px solid #ccc',
+              borderRadius: '4px',
+            }}
+          />
+        </div>
+      </div>
+
+      <div style={{ 
+        backgroundColor: 'white',
+        border: '1px solid #ddd',
         borderRadius: '8px',
-        marginBottom: '20px'
+        overflow: 'hidden'
       }}>
-        <h2>Welcome, {user?.fullName}!</h2>
-        <p><strong>Position:</strong> {user?.position}</p>
-        <p><strong>Employee ID:</strong> {user?.employeeId}</p>
+        {loading ? (
+          <div style={{ padding: '40px', textAlign: 'center' }}>
+            Loading employees...
+          </div>
+        ) : (
+          <table style={{ 
+            width: '100%', 
+            borderCollapse: 'collapse' 
+          }}>
+            <thead>
+              <tr style={{ backgroundColor: '#f5f5f5' }}>
+                <th style={{ padding: '12px', textAlign: 'left', borderBottom: '2px solid #ddd', width: '60px' }}>#</th>
+                <th style={{ padding: '12px', textAlign: 'left', borderBottom: '2px solid #ddd' }}>Name</th>
+                <th style={{ padding: '12px', textAlign: 'left', borderBottom: '2px solid #ddd' }}>Title</th>
+                <th style={{ padding: '12px', textAlign: 'center', borderBottom: '2px solid #ddd' }}>N of Tasks</th>
+                <th style={{ padding: '12px', textAlign: 'center', borderBottom: '2px solid #ddd' }}>Completed %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredEmployees.length === 0 ? (
+                <tr>
+                  <td colSpan={5} style={{ padding: '40px', textAlign: 'center', color: '#999' }}>
+                    No employees found
+                  </td>
+                </tr>
+              ) : (
+                filteredEmployees.map((employee, index) => (
+                  <tr
+                    key={employee.id}
+                    onClick={() => setSelectedEmployee(employee.id)}
+                    style={{
+                      backgroundColor: selectedEmployee === employee.id ? '#e3f2fd' : 'white',
+                      cursor: 'pointer',
+                      borderBottom: '1px solid #eee',
+                    }}
+                    onMouseEnter={(e) => {
+                      if (selectedEmployee !== employee.id) {
+                        e.currentTarget.style.backgroundColor = '#f9f9f9';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (selectedEmployee !== employee.id) {
+                        e.currentTarget.style.backgroundColor = 'white';
+                      }
+                    }}
+                  >
+                    <td style={{ padding: '12px' }}>{index + 1}</td>
+                    <td style={{ padding: '12px', fontWeight: 'bold' }}>{employee.fullName}</td>
+                    <td style={{ padding: '12px' }}>{employee.position}</td>
+                    <td style={{ padding: '12px', textAlign: 'center' }}>{employee.taskCount}</td>
+                    <td style={{ padding: '12px', textAlign: 'center' }}>
+                      <span style={{
+                        padding: '4px 12px',
+                        borderRadius: '12px',
+                        backgroundColor: employee.completedPercentage >= 70 ? '#4caf50' : 
+                                       employee.completedPercentage >= 40 ? '#ff9800' : '#f44336',
+                        color: 'white',
+                        fontWeight: 'bold',
+                      }}>
+                        {employee.completedPercentage}%
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        )}
       </div>
 
-      <div style={{ 
-        backgroundColor: '#fff3cd', 
-        padding: '15px', 
-        borderRadius: '4px',
-        border: '1px solid #ffc107'
-      }}>
-        <p><strong>Authentication Status:</strong> ✅ Logged in successfully!</p>
-        <p>Your JWT token is stored in localStorage and will be sent with all API requests.</p>
-      </div>
+      {selectedEmployee && (
+        <div style={{ 
+          marginTop: '20px', 
+          padding: '10px', 
+          backgroundColor: '#e3f2fd',
+          borderRadius: '4px',
+          fontSize: '14px'
+        }}>
+          Selected Employee ID: {selectedEmployee}
+        </div>
+      )}
     </div>
   );
 };
