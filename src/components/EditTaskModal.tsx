@@ -35,6 +35,7 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
   onSubmit
 }) => {
   // Initialize state with task values when task changes
+  const now = new Date().toISOString();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [difficulty, setDifficulty] = useState(5);
@@ -53,7 +54,7 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
       setDifficulty(task.difficulty ?? 5);
       setCompletion(task.completionPercentage ?? 0);
       setDeadline(task.deadline ?? '');
-      setComments(task.comments ?? []);
+      setComments(task.comments ?? [{id: 1, taskId: 0, text: "sample", createdAt: now, authorName: "admin"},{id: 1, taskId: 0, text: "sample comment", createdAt: now, authorName: "admin"}, {id: 1, taskId: 0, text: "yeah!!!", createdAt: now, authorName: "admin"}]);
     }
   }, [task]);
 
@@ -188,7 +189,7 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
             }}>
               <h3 style={sectionTitle}>Comments</h3>
 
-              {(!task.comments || task.comments.length === 0) ? (
+              {(!comments || comments.length === 0) ? (
                 <div style={{ color: '#888', textAlign: 'center', padding: '20px' }}>
                   No comments
                 </div>
@@ -200,7 +201,7 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
                   flexDirection: 'column',
                   gap: '10px'
                 }}>
-                  {task.comments.map(c => (
+                  {comments.map(c => (
                     <div key={c.id} style={commentStyle}>
                       <div style={commentDate}>
                         {formatDateForDisplay(c.createdAt)}
