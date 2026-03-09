@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { taskService } from '../services/TaskService';
 import { Task } from '../types';
+import { Comment } from '../types';
 import AddTaskModal from '../components/AddTaskModal';
+import EditTaskModal from 'components/EditTaskModal';
 
 const TasksPage: React.FC = () => {
   const navigate = useNavigate();
@@ -14,6 +16,7 @@ const TasksPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedTask, setSelectedTask] = useState<number | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     if (!employeeId) {
@@ -56,12 +59,29 @@ const TasksPage: React.FC = () => {
     await loadTasks();
   };
 
+  const handleUpdateTask = async (updatedTask: {id: number, employeeId: number, title: string, description: string, startDate: string, deadline: string, difficulty: number, completionPercentage: number, comments: Comment[]}) => {
+    if (!employeeId) return;
+
+    await taskService.update(updatedTask.id, {
+      id: updatedTask.id,
+      employeeId: updatedTask.employeeId,
+      title: updatedTask.title,
+      description: updatedTask.description,
+      startDate: updatedTask.startDate,
+      deadline: updatedTask.deadline,
+      difficulty: updatedTask.difficulty,
+      completionPercentage: updatedTask.completionPercentage,
+      comments: updatedTask.comments,
+    });
+    await loadTasks();
+  };
+
   const handleEdit = () => {
     if (selectedTask === null) {
       alert('Please select a task to edit');
       return;
     }
-    console.log('Edit task:', selectedTask);
+    setIsEditModalOpen(true);
   };
 
   const handleDelete = async () => {
@@ -265,6 +285,13 @@ const TasksPage: React.FC = () => {
         employeeId={employeeId || 0}
         onClose={() => setIsAddModalOpen(false)}
         onSubmit={handleAddTask}
+      />
+      
+      <EditTaskModal
+        isOpen={isEditModalOpen}
+        task={tasks.find(task => task.id === selectedTask)}
+        onClose={() => setIsEditModalOpen(false)}
+        onSubmit={handleUpdateTask}
       />
     </div>
   );
