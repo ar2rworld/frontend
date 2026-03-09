@@ -48,7 +48,6 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
   // Update state when task changes
   useEffect(() => {
     if (task) {
-      console.log("use f", task.description, "task", task)
       setTitle(task.title ?? '');
       setDescription(task.description ?? '');
       setDifficulty(task.difficulty ?? 5);

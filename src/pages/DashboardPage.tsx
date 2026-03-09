@@ -83,9 +83,6 @@ const DashboardPage: React.FC = () => {
   const loadLateTasks = async () => {
     try {
       const allTasks = await taskService.getAll();
-      const allEmployees = await employeeService.getAll();
-      console.log(allTasks && allTasks[0])
-      console.log(allEmployees && allEmployees[0])
       const today = new Date();
       const late: LateTask[] = [];
 
@@ -95,7 +92,6 @@ const DashboardPage: React.FC = () => {
         
         if (isLate) {
           const expiredDays = Math.floor((today.getTime() - deadlineDate.getTime()) / (1000 * 60 * 60 * 24));
-          console.log("task:", task)
           late.push({
             id: task.id,
             employeeName: task?.employeeName || 'Unknown',
