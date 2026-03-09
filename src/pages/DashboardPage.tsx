@@ -6,10 +6,21 @@ import { taskService } from '../services/TaskService';
 import { Employee, Task } from '../types';
 import AddEmployeeModal from '../components/AddEmployeeModal';
 import EditEmployeeModal from '../components/EditEmployeeModal';
+import LateTasksReportModal from '../components/LateTasksReportModal';
 
 interface EmployeeWithStats extends Employee {
   taskCount: number;
   completedPercentage: number;
+}
+
+interface LateTask {
+  id: number;
+  employeeName: string;
+  taskTitle: string;
+  startDate: string;
+  deadline: string;
+  completionPercentage: number;
+  expiredDays: number;
 }
 
 const DashboardPage: React.FC = () => {
@@ -22,6 +33,8 @@ const DashboardPage: React.FC = () => {
   const [selectedEmployee, setSelectedEmployee] = useState<number | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
+  const [lateTasks, setLateTasks] = useState<LateTask[]>([]);
 
   useEffect(() => {
     loadEmployees();
@@ -64,6 +77,42 @@ const DashboardPage: React.FC = () => {
       console.error('Failed to load employees:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadLateTasks = async () => {
+    try {
+      const allTasks = await taskService.getAll();
+      const allEmployees = await employeeService.getAll();
+      console.log(allTasks && allTasks[0])
+      console.log(allEmployees && allEmployees[0])
+      const today = new Date();
+      const late: LateTask[] = [];
+
+      allTasks.forEach(task => {
+        const deadlineDate = new Date(task.deadline);
+        const isLate = deadlineDate < today && task.completionPercentage < 100;
+        
+        if (isLate) {
+          const expiredDays = Math.floor((today.getTime() - deadlineDate.getTime()) / (1000 * 60 * 60 * 24));
+          console.log("task:", task)
+          late.push({
+            id: task.id,
+            employeeName: task?.employeeName || 'Unknown',
+            taskTitle: task.title,
+            startDate: task.startDate,
+            deadline: task.deadline,
+            completionPercentage: task.completionPercentage,
+            expiredDays
+          });
+        }
+      });
+
+      // Sort by most expired days first
+      late.sort((a, b) => b.expiredDays - a.expiredDays);
+      setLateTasks(late);
+    } catch (error) {
+      console.error('Failed to load late tasks:', error);
     }
   };
 
@@ -129,12 +178,17 @@ const DashboardPage: React.FC = () => {
     }
   };
 
-  const handleReport = () => {
-    if (selectedEmployee === null) {
-      alert('Please select an employee to generate report');
-      return;
-    }
-    console.log('Generate report for employee:', selectedEmployee);
+  const handleReport = async () => {
+    await loadLateTasks();
+    setIsReportModalOpen(true);
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
   };
 
   return (
@@ -244,10 +298,9 @@ const DashboardPage: React.FC = () => {
           </button>
           <button
             onClick={handleReport}
-            disabled={selectedEmployee === null}
             style={{
               padding: '10px 20px',
-              backgroundColor: selectedEmployee === null ? '#ccc' : '#9c27b0',
+              backgroundColor: '#9c27b0',
               color: 'white',
               border: 'none',
               borderRadius: '4px',
@@ -381,6 +434,13 @@ const DashboardPage: React.FC = () => {
         employee={employees.find(emp => emp.id === selectedEmployee) || null}
         onClose={() => setIsEditModalOpen(false)}
         onSubmit={handleEditEmployee}
+      />
+
+      <LateTasksReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        lateTasks={lateTasks}
+        formatDate={formatDate}
       />
     </div>
   );

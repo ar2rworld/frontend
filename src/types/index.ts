@@ -14,6 +14,7 @@ export interface Task {
   completionPercentage: number;
   difficulty?: number;
   employee?: Employee;
+  employeeName?: string;
   comments?: Comment[];
   files?: TaskFile[];
 }
